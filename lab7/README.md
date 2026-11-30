@@ -105,48 +105,47 @@ If you haven't already done so, copy the contents of `main-mpi.cxx` into `main-m
 
 ### STEP 6: Run Your Program
 
-1. To run your program, launch a job. **DO NOT RUN IT DIRECTLY ON `hawklogin.cf.ac.uk`**. Be considerate to other users, this is a shared resource.
+1. To run your program, launch a job. **DO NOT RUN IT DIRECTLY ON `falconlogin.cf.ac.uk`**. Be considerate to other users, this is a shared resource.
 
 2. See [Lab 2](../lab2/) for an explanation.
 
 3. A script is provided for your convenience, [`submit-mpi-omp.sh`](../SimpleRayTracing/submit-mpi-omp.sh). Edit this file to use your project code and email address as before.
 
-`submit-mpi-omp.sh` creates another 4*8=32 scripts named `submit-mpi-omp-*-\*.sh` and submits the jobs with 1, 2, 3, and 4 nodes with 1, 4, 8, 16, 24, 40, 80 and 160 threads on each node.
+`submit-mpi-omp.sh` creates another 2*2=4 scripts named `submit-mpi-omp-*-\*.sh` and submits the jobs with 1 and 2 nodes with 24 and 48 threads on each node.
 
-For example, the script below `submit-mpi-omp-4-40.sh` is the script used to submit a job with 40 threads on 4 nodes, i.e. a total of 160 threads.
+For example, the script below `submit-mpi-omp-2-48.sh` is the script used to submit a job with 48 threads on 2 nodes, i.e. a total of 96 threads.
 
 ```bash
-#!/usr/bin/env bash
+#!/usr/bin/env -S bash --login
 #
-#SBATCH -A scw2139                   # Project/Account (use your own)
+#SBATCH -A SCWF00238_p_butcher_233                   # Project/Account (use your own)
 ##SBATCH --mail-user=YOUREMAILADDRESS@bangor.ac.uk  # Where to send mail
 #SBATCH --mail-type=END,FAIL         # Mail events (NONE, BEGIN, END, FAIL, ALL)
-#SBATCH --job-name=RT-MPI-omp-4-40       # Job name
+#SBATCH --job-name=RT-MPI-omp-2-48       # Job name
 #SBATCH --output ray_tracing-%j.out  #
 #SBATCH --error ray_tracing-%j.err   #
-#SBATCH --nodes=4                    # Use one node
+#SBATCH --nodes=2                    # Use one node
 #SBATCH --ntasks-per-node=1         # Number of tasks per node
 #SBATCH --cpus-per-task=40            # Number of cores per task
 #SBATCH --time=00:25:00              # Time limit hrs:min:sec
-#SBATCH --mem=600mb                  # Total memory limit
-thread_number=40
+#SBATCH --mem=5GB                  # Total memory limit
+thread_number=48
 module purge > /dev/null 2>&1
-module load cmake mpi/intel
-COMPILER="gcc (GCC) 4.8.5 20150623 (Red Hat 4.8.5-39)"
-COMPILER="icc (ICC) 18.0.2 20180210"
+source env-gnu.sh
+COMPILER="gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-14)"
 TEMP=`lscpu|grep "Model name:"`
 IFS=':' read -ra CPU_MODEL <<< "$TEMP"
 width=2048
 height=2048
-echo Run ./main-mpi with 40 threads.
-export OMP_NUM_THREADS=40
-/usr/bin/time --format='%e' mpirun  ./bin/main-mpi-omp --size 2048 2048 --jpeg mpi-omp-4-40-2048x2048.jpg 2> temp-mpi-4-40
-RUNTIME=`cat temp-mpi-4-40`
-echo ${CPU_MODEL[1]},MPI-omp,$thread_number,4,$COMPILER,${width}x$height,$RUNTIME >> timing-mpi-omp-4-40.csv
-#rm temp-mpi-4-40
+echo Run ./main-mpi with 48 OpenMP threads on 2 nodes.
+export OMP_NUM_THREADS=48
+/usr/bin/time --format='%e' mpirun  ./bin-gnu/main-mpi-omp --size 2048 2048 --jpeg mpi-omp-2-48-2048x2048.jpg 2> temp-mpi-2-48
+RUNTIME=`cat temp-mpi-2-48`
+echo ${CPU_MODEL[1]},MPI-omp,$thread_number,2,$COMPILER,${width}x$height,$RUNTIME >> timing-mpi-omp-2-48.csv
+#rm temp-mpi-2-48
 ```
 
-> Compare this SLURM script to the MPI scrips used in lab 6, note how we are now using 40 threads per node instead of 40 processes. As processes are heavier than threads, we should see noticeable improvements in performance.
+> Compare this SLURM script to the MPI scrips used in lab 6, note how we are now using e.g. 48 threads per node instead of 48 processes. As processes are heavier than threads, we should see noticeable improvements in performance. Modify the slurm script to account for any QOS warnings you receive (the current script tries to allocate only a single CPU on multi-node jobs: QOSMinCpuNotSatisfied) and optimise submission for nodes, processes, and threads (hint: add an additional nested loop for processes). You may wish to start with the slurm script in lab 6 if it is more useful which loops over nodes and processes rather than nodes and threads.
 
 4. To launch `submit-mpi-omp.sh` use:
 

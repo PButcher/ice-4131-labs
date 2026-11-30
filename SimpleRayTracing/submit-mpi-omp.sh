@@ -1,18 +1,18 @@
-#!/usr/bin/env bash
+#!/usr/bin/env -S bash --login
 
 width=2048
 height=2048
 
-module purge > /dev/null 2>&1
-module load cmake mpi/intel
+#module purge > /dev/null 2>&1
+#module load cmake mpi/intel
 
-export SCW_TPN_OVERRIDE=1
+#export SCW_TPN_OVERRIDE=1
 
-for NODES in 1 2 3 4
+for NODES in 1 2
 do
-    for thread_number in 1 4 8 16 24 40 80 160
+    for thread_number in 24 48
     do
-        echo "#!/usr/bin/env bash" > submit-MPI-OMP-$NODES-$thread_number.sh
+        echo "#!/usr/bin/env -S bash --login" > submit-MPI-OMP-$NODES-$thread_number.sh
         echo "#" >> submit-MPI-OMP-$NODES-$thread_number.sh
         echo "#SBATCH -A SCWF00238_p_butcher_233                   # Project/Account (use your own)" >> submit-MPI-OMP-$NODES-$thread_number.sh
         echo "##SBATCH --mail-user=YOUREMAILADDRESS@bangor.ac.uk  # Where to send mail" >> submit-MPI-OMP-$NODES-$thread_number.sh
@@ -23,16 +23,10 @@ do
         echo "#SBATCH --nodes=$NODES                    # Use one node" >> submit-MPI-OMP-$NODES-$thread_number.sh
         echo "#SBATCH --ntasks-per-node=1         # Number of tasks per node" >> submit-MPI-OMP-$NODES-$thread_number.sh
 
-     	if [ "$thread_number" -ge "40" ]
-	    then
-		    echo "#SBATCH --cpus-per-task=40            # Number of cores per task" >> submit-MPI-OMP-$NODES-$thread_number.sh
-		    echo "#SBATCH --time=00:25:00              # Time limit hrs:min:sec" >> submit-MPI-OMP-$NODES-$thread_number.sh
-	    else
-		    echo "#SBATCH --cpus-per-task=$thread_number            # Number of cores per task" >> submit-MPI-OMP-$NODES-$thread_number.sh
-		    echo "#SBATCH --time=00:50:00              # Time limit hrs:min:sec" >> submit-MPI-OMP-$NODES-$thread_number.sh
-	    fi
-	    
-        echo "#SBATCH --mem=3000mb                  # Total memory limit" >> submit-MPI-OMP-$NODES-$thread_number.sh
+
+        echo "#SBATCH --cpus-per-task=40            # Number of cores per task" >>  submit-MPI-OMP-$NODES-$thread_number.sh
+        echo "#SBATCH --time=00:25:00              # Time limit hrs:min:sec" >> submit-MPI-OMP-$NODES-$thread_number.sh
+        echo "#SBATCH --mem=5GB                  # Total memory limit" >> submit-MPI-OMP-$NODES-$thread_number.sh
 
         echo "thread_number=$thread_number"  >> submit-MPI-OMP-$NODES-$thread_number.sh
 
